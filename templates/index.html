@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Melanoma Detection Model Comparison Dashboard</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Custom Stylesheet -->
+    <link rel="stylesheet" href="/static/css/style.css">
+    
+    <!-- Chart.js for interactive analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar or Header Navbar -->
+        <header class="app-header">
+            <div class="logo-area">
+                <span class="pulse-dot"></span>
+                <h1>Melanoma Detection</h1>
+                <span class="badge">Model Comparison Dashboard</span>
+            </div>
+            <nav class="app-nav">
+                <button class="nav-btn active" id="tab-compare" onclick="switchTab('compare')">Compare Models</button>
+                <button class="nav-btn" id="tab-curves" onclick="switchTab('curves')">Training Curves</button>
+            </nav>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="app-workspace">
+            <!-- TAB 1: COMPARE MODELS -->
+            <section id="section-compare" class="tab-section active">
+                <div class="workspace-grid">
+                    <!-- Left Sidebar: Controls & Upload -->
+                    <div class="control-panel glass-card">
+                        <h2>Image Upload & Controls</h2>
+                        <p class="panel-desc">Upload a clinical skin lesion image to evaluate and compare prediction confidence, model latency, and gradient saliency maps across the 4 trained networks.</p>
+                        
+                        <!-- Drag and Drop Dropzone -->
+                        <div class="upload-dropzone" id="dropzone">
+                            <input type="file" id="image-input" accept="image/*" style="display: none;">
+                            <div class="dropzone-content">
+                                <div class="upload-icon">
+                                    <svg viewBox="0 0 24 24" width="48" height="48" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                        <polyline points="17 8 12 3 7 8"></polyline>
+                                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                                    </svg>
+                                </div>
+                                <p class="primary-text">Drag & drop skin lesion image</p>
+                                <p class="secondary-text">Supports JPG, JPEG, PNG, WEBP (Max 16MB)</p>
+                                <button class="select-btn" onclick="document.getElementById('image-input').click()">Browse Files</button>
+                            </div>
+                        </div>
+
+                        <!-- Image Previews -->
+                        <div class="image-previews-container hidden" id="previews-container">
+                            <h3>Pre-processing Pipeline View</h3>
+                            <div class="previews-grid">
+                                <div class="preview-box">
+                                    <span class="preview-label">Original Image</span>
+                                    <img id="original-preview" src="" alt="Original Image">
+                                </div>
+                                <div class="preview-box">
+                                    <span class="preview-label">Pre-processed Clean</span>
+                                    <img id="clean-preview" src="" alt="Pre-processed Image">
+                                    <div class="tooltip-container">
+                                        <span class="info-icon">i</span>
+                                        <span class="tooltip-text">Pre-processing applies Morphological Blackhat hair removal, CLAHE color normalization, and resizing to 224x224 to match the training environment.</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Main Area: Model Comparison Grid -->
+                    <div class="results-panel">
+                        <!-- Welcome / Upload Placeholder -->
+                        <div class="results-placeholder" id="results-placeholder">
+                            <div class="placeholder-icon">🔍</div>
+                            <h2>Awaiting Diagnostic Input</h2>
+                            <p>Please upload a skin lesion image using the upload panel on the left to start the multi-model comparison sequence.</p>
+                        </div>
+
+                        <!-- Loading State -->
+                        <div class="loading-state hidden" id="loading-state">
+                            <div class="spinner-container">
+                                <div class="double-bounce1"></div>
+                                <div class="double-bounce2"></div>
+                            </div>
+                            <h3>Evaluating Lesion Image...</h3>
+                            <p>Loading PyTorch tensors, performing hair-removal, running inference on networks, and backpropagating gradients for saliency maps.</p>
+                        </div>
+
+                        <!-- Comparison Workspace (Revealed after upload) -->
+                        <div class="results-workspace hidden" id="results-workspace">
+                            <div class="workspace-header">
+                                <h2>Comparative Evaluation Report</h2>
+                                <div class="view-toggles">
+                                    <button class="toggle-btn active" id="toggle-grid" onclick="setViewMode('grid')">Cards Grid</button>
+                                    <button class="toggle-btn" id="toggle-charts" onclick="setViewMode('charts')">Analytics Charts</button>
+                                </div>
+                            </div>
+
+                            <!-- Cards Grid View -->
+                            <div class="models-grid" id="models-grid-view">
+                                <!-- Model Card Template: DenseNet121 -->
+                                <div class="model-card glass-card" id="card-densenet121">
+                                    <div class="model-card-header">
+                                        <div class="model-title">
+                                            <h3>DenseNet121</h3>
+                                            <span class="model-meta">1024 Features • ~28.4 MB</span>
+                                        </div>
+                                        <div class="verdict-badge" id="badge-densenet121">Benign</div>
+                                    </div>
+                                    
+                                    <div class="confidence-section">
+                                        <div class="section-label">
+                                            <span>Prediction Confidence</span>
+                                            <span id="pct-densenet121">0.0%</span>
+                                        </div>
+                                        <div class="progress-bar-container">
+                                            <div class="progress-bar-fill" id="fill-densenet121" style="width: 0%"></div>
+                                        </div>
+                                    </div>
+
+                                    <div class="saliency-section">
+                                        <div class="section-header">
+                                            <span>Gradient Saliency Heatmap</span>
+                                            <span class="saliency-hint">Hover to see clean image</span>
+                                        </div>
+                                        <div class="saliency-image-container">
+                                            <img class="saliency-img" id="saliency-densenet121" src="" alt="DenseNet121 Saliency">
+                                            <img class="clean-overlay" id="overlay-densenet121" src="" alt="DenseNet121 Clean">
+                                        </div>
+                                    </div>
+
+                                    <div class="stats-footer">
+                                        <div class="stat-box">
+                                            <span class="stat-name">Inference Latency</span>
+                                            <span class="stat-value" id="latency-densenet121">0.0 ms</span>
+                                        </div>
+                                        <div class="stat-box">
+                                            <span class="stat-name">Training AUC-ROC</span>
+                                            <span class="stat-value highlight">0.8643</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Model Card Template: MobileNetV2 -->
+                                <div class="model-card glass-card" id="card-mobilenetv2">
+                                    <div class="model-card-header">
+                                        <div class="model-title">
+                                            <h3>MobileNetV2</h3>
+                                            <span class="model-meta">1280 Features • ~9.2 MB</span>
+                                        </div>
+                                        <div class="verdict-badge" id="badge-mobilenetv2">Benign</div>
+                                    </div>
+                                    
+                                    <div class="confidence-section">
+                                        <div class="section-label">
+                                            <span>Prediction Confidence</span>
+                                            <span id="pct-mobilenetv2">0.0%</span>
+                                        </div>
+                                        <div class="progress-bar-container">
+                                            <div class="progress-bar-fill" id="fill-mobilenetv2" style="width: 0%"></div>
+                                        </div>
+                                    </div>
+
+                                    <div class="saliency-section">
+                                        <div class="section-header">
+                                            <span>Gradient Saliency Heatmap</span>
+                                            <span class="saliency-hint">Hover to see clean image</span>
+                                        </div>
+                                        <div class="saliency-image-container">
+                                            <img class="saliency-img" id="saliency-mobilenetv2" src="" alt="MobileNetV2 Saliency">
+                                            <img class="clean-overlay" id="overlay-mobilenetv2" src="" alt="MobileNetV2 Clean">
+                                        </div>
+                                    </div>
+
+                                    <div class="stats-footer">
+                                        <div class="stat-box">
+                                            <span class="stat-name">Inference Latency</span>
+                                            <span class="stat-value" id="latency-mobilenetv2">0.0 ms</span>
+                                        </div>
+                                        <div class="stat-box">
+                                            <span class="stat-name">Training AUC-ROC</span>
+                                            <span class="stat-value highlight">0.8626</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Model Card Template: NASNetMobile -->
+                                <div class="model-card glass-card" id="card-nasnetmobile">
+                                    <div class="model-card-header">
+                                        <div class="model-title">
+                                            <h3>NASNetMobile</h3>
+                                            <span class="model-meta">1280 Features • ~12.7 MB</span>
+                                        </div>
+                                        <div class="verdict-badge" id="badge-nasnetmobile">Benign</div>
+                                    </div>
+                                    
+                                    <div class="confidence-section">
+                                        <div class="section-label">
+                                            <span>Prediction Confidence</span>
+                                            <span id="pct-nasnetmobile">0.0%</span>
+                                        </div>
+                                        <div class="progress-bar-container">
+                                            <div class="progress-bar-fill" id="fill-nasnetmobile" style="width: 0%"></div>
+                                        </div>
+                                    </div>
+
+                                    <div class="saliency-section">
+                                        <div class="section-header">
+                                            <span>Gradient Saliency Heatmap</span>
+                                            <span class="saliency-hint">Hover to see clean image</span>
+                                        </div>
+                                        <div class="saliency-image-container">
+                                            <img class="saliency-img" id="saliency-nasnetmobile" src="" alt="NASNetMobile Saliency">
+                                            <img class="clean-overlay" id="overlay-nasnetmobile" src="" alt="NASNetMobile Clean">
+                                        </div>
+                                    </div>
+
+                                    <div class="stats-footer">
+                                        <div class="stat-box">
+                                            <span class="stat-name">Inference Latency</span>
+                                            <span class="stat-value" id="latency-nasnetmobile">0.0 ms</span>
+                                        </div>
+                                        <div class="stat-box">
+                                            <span class="stat-name">Training AUC-ROC</span>
+                                            <span class="stat-value highlight">0.8646</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Model Card Template: ResNet50 -->
+                                <div class="model-card glass-card" id="card-resnet50">
+                                    <div class="model-card-header">
+                                        <div class="model-title">
+                                            <h3>ResNet50</h3>
+                                            <span class="model-meta">2048 Features • ~94.4 MB</span>
+                                        </div>
+                                        <div class="verdict-badge" id="badge-resnet50">Benign</div>
+                                    </div>
+                                    
+                                    <div class="confidence-section">
+                                        <div class="section-label">
+                                            <span>Prediction Confidence</span>
+                                            <span id="pct-resnet50">0.0%</span>
+                                        </div>
+                                        <div class="progress-bar-container">
+                                            <div class="progress-bar-fill" id="fill-resnet50" style="width: 0%"></div>
+                                        </div>
+                                    </div>
+
+                                    <div class="saliency-section">
+                                        <div class="section-header">
+                                            <span>Gradient Saliency Heatmap</span>
+                                            <span class="saliency-hint">Hover to see clean image</span>
+                                        </div>
+                                        <div class="saliency-image-container">
+                                            <img class="saliency-img" id="saliency-resnet50" src="" alt="ResNet50 Saliency">
+                                            <img class="clean-overlay" id="overlay-resnet50" src="" alt="ResNet50 Clean">
+                                        </div>
+                                    </div>
+
+                                    <div class="stats-footer">
+                                        <div class="stat-box">
+                                            <span class="stat-name">Inference Latency</span>
+                                            <span class="stat-value" id="latency-resnet50">0.0 ms</span>
+                                        </div>
+                                        <div class="stat-box">
+                                            <span class="stat-name">Training AUC-ROC</span>
+                                            <span class="stat-value highlight">0.8523</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Interactive Analytics Charts View -->
+                            <div class="charts-view hidden" id="models-charts-view">
+                                <div class="charts-grid">
+                                    <div class="chart-box glass-card">
+                                        <h3>Inference Latency (ms) - Lower is Faster</h3>
+                                        <div class="chart-canvas-container">
+                                            <canvas id="latencyChart"></canvas>
+                                        </div>
+                                    </div>
+                                    <div class="chart-box glass-card">
+                                        <h3>Melanoma Probability (%) - Threshold 50%</h3>
+                                        <div class="chart-canvas-container">
+                                            <canvas id="probabilityChart"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: TRAINING CURVES -->
+            <section id="section-curves" class="tab-section">
+                <div class="curves-container glass-card">
+                    <h2>Model Training curves & Metrics History</h2>
+                    <p class="panel-desc">Below are the historical validation curves and training histories generated during model development. These networks were fine-tuned using transfer learning on the pre-processed HAM10000 skin dataset over 20 epochs.</p>
+                    
+                    <div class="curves-image-wrapper">
+                        <img id="curves-graphic" src="/api/training-curves" alt="Melanoma Classification Training Curves - All Models">
+                    </div>
+                    
+                    <div class="curves-legend-box">
+                        <h3>Model Comparison Summary</h3>
+                        <table class="metrics-table">
+                            <thead>
+                                <tr>
+                                    <th>Model Name</th>
+                                    <th>Best Validation AUC-ROC</th>
+                                    <th>Final Loss</th>
+                                    <th>Parameters Size</th>
+                                    <th>Model Complexity (Head Size)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>NASNetMobile (mnasnet_100)</strong></td>
+                                    <td><span class="badge badge-success">0.8646</span></td>
+                                    <td>~0.47</td>
+                                    <td>12.7 MB</td>
+                                    <td>1280 Inputs to 1 Output</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>DenseNet121</strong></td>
+                                    <td><span class="badge badge-success">0.8643</span></td>
+                                    <td>~0.51</td>
+                                    <td>28.4 MB</td>
+                                    <td>1024 Inputs to 1 Output</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>MobileNetV2</strong></td>
+                                    <td><span class="badge badge-info">0.8626</span></td>
+                                    <td>~0.44</td>
+                                    <td>9.2 MB</td>
+                                    <td>1280 Inputs to 1 Output</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>ResNet50</strong></td>
+                                    <td><span class="badge badge-warning">0.8523</span></td>
+                                    <td>~0.52</td>
+                                    <td>94.4 MB</td>
+                                    <td>2048 Inputs to 1 Output</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Script Import -->
+    <script src="/static/js/main.js"></script>
+</body>
+</html>

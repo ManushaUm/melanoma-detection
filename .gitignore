@@ -1,0 +1,49 @@
+# Generated Image Files
+static/images/clean_*.jpg
+static/images/clean_*.png
+static/images/clean_*.jpeg
+static/images/clean_*.webp
+static/images/saliency_*.jpg
+static/images/saliency_*.png
+static/images/saliency_*.jpeg
+static/images/saliency_*.webp
+static/images/uploads/
+
+# Generated Model Files
+models/
+
+# Python Cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual Environments
+venv/
+env/
+ENV/
+envs/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment Variables
+.env
+.env.local
+
+# Logs
+*.log
+
+# Temporary Files
+*.tmp
+*.temp
+test_lesion.jpg

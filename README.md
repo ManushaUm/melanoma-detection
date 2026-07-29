@@ -318,14 +318,3 @@ The test suite (`test_app.py`) validates:
 ✓ Saliency map generation
 ✓ Output file persistence on disk
 
-## 📄 License
-
-[Add license information here]
-
-## 👨‍💻 Author
-
-[Add author information here]
-
-## 📧 Support
-
-For issues or questions, please [add contact information or issue tracker link]
